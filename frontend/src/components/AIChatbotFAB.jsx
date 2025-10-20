@@ -14,26 +14,62 @@ export default function AIChatbotFAB() {
     }
   ]);
   const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const { t } = useI18n();
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
     
-    // Add user message
-    const newMessages = [...messages, { role: 'user', content: input }];
+    const userMessage = input.trim();
+    
+    // Add user message immediately
+    const newMessages = [...messages, { role: 'user', content: userMessage }];
     setMessages(newMessages);
     setInput('');
+    setIsLoading(true);
     
-    // Simulate AI response (replace with actual API call)
-    setTimeout(() => {
+    // Add typing indicator
+    setMessages([...newMessages, { role: 'assistant', content: '...' }]);
+    
+    try {
+      // Call the Gemini API through our backend route
+  console.log('Calling AI API at:', '/api/ai-chat');
+  const response = await fetch('/api/ai-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          prompt: userMessage,
+          conversationHistory: newMessages.slice(-6) // Send last 3 exchanges for context
+        })
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Server sent back non-JSON response:', errorText);
+        throw new Error('Failed to get response from AI');
+      }
+      
+      const data = await response.json();
+      
+      // Replace typing indicator with actual response
       setMessages([
         ...newMessages,
-        {
-          role: 'assistant',
-          content: 'I\'m here to help! (This is a demo response. Connect to your AI backend for real-time assistance.)'
+        { role: 'assistant', content: data.message }
+      ]);
+    } catch (error) {
+      console.error('Error calling AI API:', error);
+      
+      // Replace typing indicator with error message
+      setMessages([
+        ...newMessages,
+        { 
+          role: 'assistant', 
+          content: `Sorry, I encountered an error: ${error.message}. Please try again.` 
         }
       ]);
-    }, 1000);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -86,8 +122,9 @@ export default function AIChatbotFAB() {
                     className={`max-w-[80%] px-4 py-2 rounded-lg ${
                       msg.role === 'user'
                         ? 'bg-indigo-500 text-white'
-                        : 'bg-white dark:bg-neutral-900 border text-foreground'
+                        : 'bg-white dark:bg-neutral-900 border'
                     }`}
+                    style={msg.role === 'assistant' ? { color: 'white' } : {}}
                   >
                     {msg.content}
                   </div>
@@ -102,16 +139,27 @@ export default function AIChatbotFAB() {
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSend();
+                    }
+                  }}
                   placeholder={typeof t.aiChatbot?.placeholder === 'function' ? t.aiChatbot.placeholder() : (t.aiChatbot?.placeholder || 'Ask me anything about your engineering courses...')}
                   className="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-white dark:bg-neutral-800 text-foreground"
+                  disabled={isLoading}
                 />
                 <Button
                   onClick={handleSend}
                   size="sm"
                   className="bg-indigo-500 hover:bg-indigo-600"
+                  disabled={isLoading || !input.trim()}
                 >
-                  <Send className="w-4 h-4" />
+                  {isLoading ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
                 </Button>
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">

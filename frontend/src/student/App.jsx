@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import { useUser } from "@clerk/nextjs";
+import { syllabusMap } from "@/lib/syllabusMap";
+import Link from "next/link";
 import { Home } from "./components/home";
 import { Search } from "./components/search";
 import { Dashboard } from "./components/dashboard";
@@ -18,7 +21,19 @@ import { Card, CardContent } from "./components/ui/card";
 import { Avatar, AvatarFallback } from "./components/ui/avatar";
 import { Badge } from "./components/ui/badge";
 import { Progress } from "./components/ui/progress";
-import { BookOpen, Trophy, Award, User, Home, Gamepad2 } from "lucide-react";
+import { BookOpen, Trophy, Award, User, Home as HomeIcon, Gamepad2, HelpCircle, Users, Search as SearchIcon, BarChart3, Zap } from "lucide-react";
+
+// QuizCard component
+function QuizCard({ subjectName }) {
+  return (
+    <Link href={`/quiz/start?topic=${encodeURIComponent(subjectName)}`} className="block">
+      <div className="border rounded-lg p-4 mb-3 hover:shadow-lg transition-all">
+        <h4 className="font-semibold text-lg mb-1">{subjectName}</h4>
+        <button className="bg-blue-600 text-white px-3 py-1 rounded">Start Quiz</button>
+      </div>
+    </Link>
+  );
+}
 
 export default function App() { const [currentSection, setCurrentSection] = useState('home');
   const [selectedCourse, setSelectedCourse] = useState('');
@@ -56,7 +71,7 @@ export default function App() { const [currentSection, setCurrentSection] = useS
   }, []);
 
   // XP Animation effect
-  const triggerXpGain = (amount: number) => { setXpGained(amount);
+  const triggerXpGain = (amount) => { setXpGained(amount);
     setShowXpAnimation(true);
     
     // Update user XP
@@ -68,16 +83,16 @@ export default function App() { const [currentSection, setCurrentSection] = useS
       setXpGained(0); }, 2000);
   };
 
-  const navigateToSection = (section: AppSection) => { setCurrentSection(section); };
+  const navigateToSection = (section) => { setCurrentSection(section); };
 
-  const handleCourseSelect = (courseId: string) => { setSelectedCourse(courseId);
+  const handleCourseSelect = (courseId) => { setSelectedCourse(courseId);
     setCurrentSection('lesson'); };
 
   const handleLessonComplete = () => { // Trigger XP gain animation
     triggerXpGain(50);
     setCurrentSection('dashboard'); };
 
-  const handleQuizComplete = (score: number) => { // Calculate XP based on score
+  const handleQuizComplete = (score) => { // Calculate XP based on score
     const xpEarned = Math.round(score * 2); // 2 XP per percentage point
     triggerXpGain(xpEarned);
     console.log('Quiz completed with score:', score);
@@ -88,6 +103,7 @@ export default function App() { const [currentSection, setCurrentSection] = useS
     { id: 'search', label: 'Search', icon: SearchIcon },
     { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
     { id: 'courses', label: 'Courses', icon: BookOpen },
+    { id: 'quiz', label: 'Quiz', icon: HelpCircle },
     { id: 'games', label: 'Games', icon: Gamepad2 },
     { id: 'leaderboard', label: 'Leaderboard', icon: Users },
     { id: 'achievements', label: 'Achievements', icon: Award },
@@ -208,6 +224,22 @@ export default function App() { const [currentSection, setCurrentSection] = useS
     }
   };
 
+  const { user } = useUser();
+  const [userSubjects, setUserSubjects] = useState([]);
+
+  useEffect(() => {
+    const userYear = user?.publicMetadata?.year;
+    const userBranch = user?.publicMetadata?.branch;
+    console.log('DEBUG Clerk year:', userYear, 'branch:', userBranch); // Debug log
+    if (userYear && userBranch) {
+      const yearSyllabus = syllabusMap[userYear];
+      if (yearSyllabus) {
+        const subjects = yearSyllabus[userBranch] || yearSyllabus['all'] || [];
+        setUserSubjects(subjects);
+      }
+    }
+  }, [user]);
+
   return (
     <div className="min-h-screen bg-gray-50 pb-20 md:pb-0">
       { /* Compact Top Header */ }
@@ -274,6 +306,26 @@ export default function App() { const [currentSection, setCurrentSection] = useS
       { /* Main Content */ }
       <main className="max-w-7xl mx-auto px-4 py-6">
         { renderContent() }
+        <div className="stats-card">
+          <div className="subject-count">{userSubjects.length}</div>
+          <span>Available Subjects</span>
+        </div>
+        <div className="your-quizzes-section">
+          <h2>Your Quizzes</h2>
+          {userSubjects.length > 0 ? (
+            <div className="quiz-card-list">
+              {userSubjects.map(subject => (
+                <QuizCard key={subject} subjectName={subject} />
+              ))}
+            </div>
+          ) : (
+            <div className="no-subjects-found text-center py-8">
+              <img src="/icons/brain.svg" alt="No Subjects" className="mx-auto mb-4" />
+              <h3 className="text-lg mb-2">No Subjects Found</h3>
+              <p className="text-sm opacity-60">Please ensure your profile has year and branch information set up.</p>
+            </div>
+          )}
+        </div>
       </main>
 
       { /* Mobile Bottom Navigation - Only Essential Items */ }

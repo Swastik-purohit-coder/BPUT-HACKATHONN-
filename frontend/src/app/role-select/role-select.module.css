@@ -96,6 +96,13 @@
   border-color: var(--primary-blue);
 }
 
+.helperText {
+  font-size: 0.8rem;
+  color: #6c757d;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
 .buttonRow {
   display: flex;
   gap: 16px;
@@ -235,4 +242,8 @@
 }
 .dark .continueBtn:hover:not(:disabled) {
   background: var(--primary-green-dark);
+}
+
+.dark .helperText {
+  color: #9ca3af;
 }

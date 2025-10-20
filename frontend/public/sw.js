@@ -11,10 +11,8 @@ const CORE_ASSETS = [
   '/',
   '/manifest.json',
   '/logo.webp',
-  '/offline.html',
-  '/favicon.ico',
-  // Fonts commonly used by the app
-  '/fonts/KFOmCnqEu92Fr1Mu4mxK.woff2'
+  '/offline.html'
+  // Removed missing favicon and font files
 ];
 
 // IndexedDB helpers for storing JSON payloads (subjects, quizzes, streak etc.)
@@ -118,32 +116,40 @@ async function flushRequestQueue() {
   return { flushed };
 }
 
+
+// Helper to add files to cache one-by-one and log failures
+async function addFilesToCache(cacheName, files) {
+  const cache = await caches.open(cacheName);
+  console.log('[Service Worker] Caching files...');
+  for (const file of files) {
+    try {
+      await cache.add(file);
+    } catch (err) {
+      console.error(`[Service Worker] Failed to cache: ${file}`, err);
+    }
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(APP_SHELL_CACHE);
-      await cache.addAll(CORE_ASSETS);
+      await addFilesToCache(APP_SHELL_CACHE, CORE_ASSETS);
       // Pre-cache key app routes for better offline experience
-      try {
-        const routes = [
-          '/',
-          '/student',
-          '/student/challenges',
-          '/student/achievements',
-          '/student/courses',
-          '/student/study-buddy',
-          '/teacher',
-          '/teacher/students',
-          '/teacher/classes',
-          '/teacher/reports',
-          '/subjects',
-          '/progress',
-        ];
-        await Promise.all(routes.map(r => cache.add(r)));
-        console.log('[SW] Pre-cached app routes');
-      } catch (e) {
-        console.log('[SW] Could not pre-cache routes (server may be down)');
-      }
+      const routes = [
+        '/',
+        '/student',
+        '/student/challenges',
+        '/student/achievements',
+        '/student/courses',
+        '/student/study-buddy',
+        '/teacher',
+        '/teacher/students',
+        '/teacher/classes',
+        '/teacher/reports',
+        '/subjects',
+        '/progress',
+      ];
+      await addFilesToCache(APP_SHELL_CACHE, routes);
       await self.skipWaiting();
     })()
   );
@@ -201,8 +207,8 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         try {
           const res = await fetch(request);
-          // Cache successful chunks for offline use
-          if (res.ok) {
+          // Cache successful chunks for offline use (GET only)
+          if (res.ok && request.method === 'GET') {
             const cache = await caches.open(STATIC_CACHE);
             cache.put(request, res.clone());
           }
@@ -215,7 +221,6 @@ self.addEventListener('fetch', (event) => {
             console.log('[SW] Serving cached chunk:', url.pathname);
             return cached;
           }
-          
           // For JS chunks, return a more robust fallback
           if (url.pathname.endsWith('.js')) {
             console.log('[SW] Creating JS fallback for:', url.pathname);
@@ -236,7 +241,6 @@ self.addEventListener('fetch', (event) => {
               }
             });
           }
-          
           // For CSS chunks
           if (url.pathname.endsWith('.css')) {
             console.log('[SW] Creating CSS fallback for:', url.pathname);
@@ -272,7 +276,9 @@ self.addEventListener('fetch', (event) => {
               idbPut(url.pathname + url.search, { data, ts: Date.now() });
             } catch {}
           }
-          caches.open(DATA_CACHE).then(c => c.put(request, clone));
+          if (request.method === 'GET') {
+            caches.open(DATA_CACHE).then(c => c.put(request, clone));
+          }
           // Notify clients for data updates
           const clientsList = await self.clients.matchAll({ includeUncontrolled: true });
           clientsList.forEach(c => c.postMessage({ type: 'data-updated', key: url.pathname + url.search }));
@@ -352,7 +358,7 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
         try {
           const res = await fetch(request);
-          if (res.ok) cache.put(request, res.clone());
+          if (res.ok && request.method === 'GET') cache.put(request, res.clone());
           return res;
         } catch (err) {
           // Return cached version or create fallback for common assets
@@ -398,6 +404,7 @@ self.addEventListener('message', (event) => {
             const res = await fetch(u, { cache: 'no-store' });
             if (res.ok) {
               const dest = (u.endsWith('.js') || u.endsWith('.css') || u.endsWith('.woff2')) ? staticCache : shell;
+              // Only cache GET requests
               dest.put(u, res.clone());
             }
           } catch {}
