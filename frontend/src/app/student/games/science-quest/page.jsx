@@ -3,10 +3,12 @@ import Link from "next/link";
 import { useEffect } from "react";
 import ScienceQuestGame from "@/components/phaser/ScienceQuestGame";
 
-export const metadata = { title: "🔬 Science Quest" };
-
 export default function ScienceQuestStudent() {
   useEffect(() => {
+    // Set page title dynamically
+    document.title = "🔬 Science Quest";
+    
+    // Warm cache for game assets
     const assets = [
       "/student/game-assets/bg/chemestry-lab.png",
       "/student/game-assets/objects/star.png",

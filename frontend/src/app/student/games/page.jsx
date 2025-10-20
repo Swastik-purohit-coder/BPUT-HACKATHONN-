@@ -10,7 +10,6 @@ export default function GamesHome() {
   const { t } = useI18n();
   const games = [
     { id: "math-blitz", title: t.games.titles.mathBlitz(), href: "/student/games/math-blitz", emoji: "🔢" },
-    { id: "science-quest", title: t.games.titles.scienceQuest(), href: "/student/games/science-quest", emoji: "🔬" },
     { id: "stem-quiz", title: t.games.titles.stemQuiz ? t.games.titles.stemQuiz() : t.games.titles.scienceQuest(), href: "/student/games/stem-quiz", emoji: "🧪" },
   ];
   return (
