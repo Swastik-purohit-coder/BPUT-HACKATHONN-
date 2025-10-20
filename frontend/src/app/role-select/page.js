@@ -6,7 +6,21 @@ import { useUser } from "@clerk/nextjs";
 import { saveUserRole } from "@/lib/users";
 import styles from "./role-select.module.css";
 
-const classes = [6, 7, 8, 9, 10, 11, 12];
+const years = [
+  { value: "1", label: "1st Year B.Tech" },
+  { value: "2", label: "2nd Year B.Tech" },
+  { value: "3", label: "3rd Year B.Tech" },
+  { value: "4", label: "4th Year B.Tech" }
+];
+
+const branches = [
+  { value: "common", label: "Common First Year" },
+  { value: "cse", label: "Computer Science & Engineering (CSE)" },
+  { value: "ece", label: "Electronics & Communication (ECE)" },
+  { value: "mechanical", label: "Mechanical Engineering" },
+  { value: "civil", label: "Civil Engineering" },
+  { value: "electrical", label: "Electrical Engineering" }
+];
 
 export default function RoleSelectPage() {
   const { user, isLoaded } = useUser();
@@ -14,8 +28,9 @@ export default function RoleSelectPage() {
   const [step, setStep] = useState(1);
   const [role, setRole] = useState(null);
   const [name, setName] = useState("");
-  const [schoolId, setSchoolId] = useState("");
-  const [klass, setKlass] = useState("");
+  const [collegeId, setCollegeId] = useState("");
+  const [selectedYear, setSelectedYear] = useState("");
+  const [selectedBranch, setSelectedBranch] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -24,16 +39,23 @@ export default function RoleSelectPage() {
 
   const canContinue = useMemo(() => !!role, [role]);
   const canSubmit = useMemo(() => {
-    if (!name || !schoolId) return false;
-    if (role === "student") return !!klass;
+    if (!name || !collegeId) return false;
+    if (role === "student") return !!selectedYear && !!selectedBranch;
     return true;
-  }, [name, schoolId, klass, role]);
+  }, [name, collegeId, selectedYear, selectedBranch, role]);
 
   async function submit() {
     if (!user) return;
     setSaving(true);
     try {
-      await saveUserRole({ userId: user.id, role, name, schoolId, class: role === "student" ? Number(klass) : undefined });
+      await saveUserRole({ 
+        userId: user.id, 
+        role, 
+        name, 
+        collegeId, 
+        year: role === "student" ? selectedYear : undefined,
+        branch: role === "student" ? selectedBranch : undefined
+      });
       router.replace(role === "student" ? "/student" : "/teacher");
     } catch (e) {
       alert(e.message);
@@ -87,19 +109,31 @@ export default function RoleSelectPage() {
                 <input className={styles.input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" />
               </div>
               {role === "student" && (
-                <div>
-                  <label className={styles.formLabel}>Class<span className={styles.requiredStar}>*</span></label>
-                  <select className={styles.select} value={klass} onChange={(e) => setKlass(e.target.value)}>
-                    <option value="">Select class</option>
-                    {classes.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
+                <>
+                  <div>
+                    <label className={styles.formLabel}>Select Year<span className={styles.requiredStar}>*</span></label>
+                    <select className={styles.select} value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>
+                      <option value="">Select year</option>
+                      {years.map((y) => (
+                        <option key={y.value} value={y.value}>{y.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={styles.formLabel}>Select Branch/Specialization<span className={styles.requiredStar}>*</span></label>
+                    <select className={styles.select} value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)}>
+                      <option value="">Select branch</option>
+                      {branches.map((b) => (
+                        <option key={b.value} value={b.value}>{b.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </>
               )}
               <div>
-                <label className={styles.formLabel}>School ID<span className={styles.requiredStar}>*</span></label>
-                <input className={styles.input} value={schoolId} onChange={(e) => setSchoolId(e.target.value)} placeholder="School ID" />
+                <label className={styles.formLabel}>College ID / Roll Number<span className={styles.requiredStar}>*</span></label>
+                <input className={styles.input} value={collegeId} onChange={(e) => setCollegeId(e.target.value)} placeholder="College ID or Roll Number" />
+                <p className={styles.helperText}>This connects your progress to your college's teacher dashboard. It is private and secure.</p>
               </div>
             </div>
             <div className={styles.buttonRow}>

@@ -12,12 +12,186 @@ export default function DashboardV2({ user = {} }) {
   const name = clerkUser?.fullName || clerkUser?.firstName || user.name || 'Student';
   const { t } = useI18n();
   
+  // Get user's year and branch from metadata
+  const userYear = clerkUser?.publicMetadata?.year;     // e.g., "2nd Year B.Tech"
+  const userBranch = clerkUser?.publicMetadata?.branch; // e.g., "Computer Science & Engineering (CSE)"
+  
   // AI-driven personalization data (replace with actual AI logic)
   const aiRecommendation = {
     topic: 'Data Structures',
     module: 'Big O Notation',
     challengeTopic: 'Digital Electronics'
   };
+
+  // Master list of all courses
+  const allCourses = [
+    // Common First Year Courses
+    { 
+      id: 1, 
+      name: t.courses.titles.basicElectrical?.() || 'Basic Electrical Engineering', 
+      progress: 45, 
+      color: 'from-yellow-500 to-orange-600', 
+      icon: '⚡',
+      appliesToYear: ["1st Year B.Tech"],
+      appliesToBranch: ["all"] // All branches in 1st year
+    },
+    { 
+      id: 2, 
+      name: t.courses.titles.engineeringMechanics?.() || 'Engineering Mechanics', 
+      progress: 68, 
+      color: 'from-blue-500 to-cyan-600', 
+      icon: '⚙️',
+      appliesToYear: ["1st Year B.Tech"],
+      appliesToBranch: ["all"]
+    },
+    { 
+      id: 3, 
+      name: t.courses.titles.engineeringMath?.() || 'Engineering Mathematics', 
+      progress: 55, 
+      color: 'from-green-500 to-teal-600', 
+      icon: '📐',
+      appliesToYear: ["1st Year B.Tech"],
+      appliesToBranch: ["all"]
+    },
+    
+    // Computer Science Courses (2nd-4th Year)
+    { 
+      id: 4, 
+      name: t.courses.titles.dataStructures?.() || 'Data Structures & Algorithms', 
+      progress: 32, 
+      color: 'from-purple-500 to-pink-600', 
+      icon: '💻',
+      appliesToYear: ["2nd Year B.Tech", "3rd Year B.Tech", "4th Year B.Tech"],
+      appliesToBranch: ["Computer Science & Engineering (CSE)"]
+    },
+    { 
+      id: 5, 
+      name: t.courses.titles.operatingSystems?.() || 'Operating Systems', 
+      progress: 48, 
+      color: 'from-indigo-500 to-blue-600', 
+      icon: '🖥️',
+      appliesToYear: ["3rd Year B.Tech", "4th Year B.Tech"],
+      appliesToBranch: ["Computer Science & Engineering (CSE)"]
+    },
+    { 
+      id: 6, 
+      name: t.courses.titles.dbms?.() || 'Database Management Systems', 
+      progress: 62, 
+      color: 'from-cyan-500 to-blue-600', 
+      icon: '🗄️',
+      appliesToYear: ["2nd Year B.Tech", "3rd Year B.Tech"],
+      appliesToBranch: ["Computer Science & Engineering (CSE)"]
+    },
+    
+    // Mechanical Engineering Courses
+    { 
+      id: 7, 
+      name: t.courses.titles.thermodynamics?.() || 'Thermodynamics', 
+      progress: 38, 
+      color: 'from-red-500 to-orange-600', 
+      icon: '🔥',
+      appliesToYear: ["2nd Year B.Tech", "3rd Year B.Tech", "4th Year B.Tech"],
+      appliesToBranch: ["Mechanical Engineering"]
+    },
+    { 
+      id: 8, 
+      name: t.courses.titles.fluidMechanics?.() || 'Fluid Mechanics', 
+      progress: 52, 
+      color: 'from-blue-400 to-cyan-500', 
+      icon: '💧',
+      appliesToYear: ["2nd Year B.Tech", "3rd Year B.Tech"],
+      appliesToBranch: ["Mechanical Engineering"]
+    },
+    { 
+      id: 9, 
+      name: t.courses.titles.machineDesign?.() || 'Machine Design', 
+      progress: 44, 
+      color: 'from-gray-500 to-slate-600', 
+      icon: '⚙️',
+      appliesToYear: ["3rd Year B.Tech", "4th Year B.Tech"],
+      appliesToBranch: ["Mechanical Engineering"]
+    },
+    
+    // Electronics & Communication Courses
+    { 
+      id: 10, 
+      name: t.courses.titles.digitalElectronics?.() || 'Digital Electronics', 
+      progress: 58, 
+      color: 'from-green-500 to-emerald-600', 
+      icon: '🔌',
+      appliesToYear: ["2nd Year B.Tech", "3rd Year B.Tech", "4th Year B.Tech"],
+      appliesToBranch: ["Electronics & Communication (ECE)"]
+    },
+    { 
+      id: 11, 
+      name: t.courses.titles.signalsAndSystems?.() || 'Signals and Systems', 
+      progress: 42, 
+      color: 'from-purple-400 to-indigo-500', 
+      icon: '📡',
+      appliesToYear: ["2nd Year B.Tech", "3rd Year B.Tech"],
+      appliesToBranch: ["Electronics & Communication (ECE)"]
+    },
+    { 
+      id: 12, 
+      name: t.courses.titles.vlsiDesign?.() || 'VLSI Design', 
+      progress: 36, 
+      color: 'from-teal-500 to-cyan-600', 
+      icon: '🔬',
+      appliesToYear: ["3rd Year B.Tech", "4th Year B.Tech"],
+      appliesToBranch: ["Electronics & Communication (ECE)"]
+    },
+    
+    // Civil Engineering Courses
+    { 
+      id: 13, 
+      name: t.courses.titles.structuralAnalysis?.() || 'Structural Analysis', 
+      progress: 50, 
+      color: 'from-orange-500 to-red-600', 
+      icon: '🏗️',
+      appliesToYear: ["2nd Year B.Tech", "3rd Year B.Tech", "4th Year B.Tech"],
+      appliesToBranch: ["Civil Engineering"]
+    },
+    { 
+      id: 14, 
+      name: t.courses.titles.geotechnicalEngineering?.() || 'Geotechnical Engineering', 
+      progress: 46, 
+      color: 'from-amber-500 to-yellow-600', 
+      icon: '🌍',
+      appliesToYear: ["3rd Year B.Tech", "4th Year B.Tech"],
+      appliesToBranch: ["Civil Engineering"]
+    },
+    
+    // Electrical Engineering Courses
+    { 
+      id: 15, 
+      name: t.courses.titles.powerSystems?.() || 'Power Systems', 
+      progress: 54, 
+      color: 'from-yellow-400 to-orange-500', 
+      icon: '⚡',
+      appliesToYear: ["2nd Year B.Tech", "3rd Year B.Tech", "4th Year B.Tech"],
+      appliesToBranch: ["Electrical Engineering"]
+    },
+    { 
+      id: 16, 
+      name: t.courses.titles.controlSystems?.() || 'Control Systems', 
+      progress: 48, 
+      color: 'from-indigo-400 to-purple-500', 
+      icon: '🎛️',
+      appliesToYear: ["3rd Year B.Tech", "4th Year B.Tech"],
+      appliesToBranch: ["Electrical Engineering"]
+    },
+  ];
+
+  // Filter courses based on user's year and branch
+  const displayedCourses = allCourses.filter(course => {
+    const yearMatch = course.appliesToYear.includes(userYear);
+    const branchMatch = course.appliesToBranch.includes(userBranch) || course.appliesToBranch.includes('all');
+    
+    return yearMatch && branchMatch;
+  });
+
+  // If no courses match or user data is missing, show a default set
+  const coursesToDisplay = displayedCourses.length > 0 ? displayedCourses.slice(0, 3) : allCourses.slice(0, 3);
 
   return (
     <div className="min-h-screen pb-10">
@@ -122,11 +296,7 @@ export default function DashboardV2({ user = {} }) {
               <button className="text-xs text-blue-600">{t.dashboardV2.viewAll()}</button>
             </div>
             <div className="space-y-3">
-              {[
-                { name: t.courses.titles.basicElectrical?.() || 'Basic Electrical Engineering', progress: 45, color: 'from-yellow-500 to-orange-600', icon: '⚡' },
-                { name: t.courses.titles.engineeringMechanics?.() || 'Engineering Mechanics', progress: 68, color: 'from-blue-500 to-cyan-600', icon: '⚙️' },
-                { name: t.courses.titles.dataStructures?.() || 'Data Structures & Algorithms', progress: 32, color: 'from-purple-500 to-pink-600', icon: '💻' },
-              ].map((c) => (
+              {coursesToDisplay.map((c) => (
                 <div key={c.name} className="p-3 rounded-lg border bg-card hover:shadow-md transition-shadow">
                   <div className="flex items-center gap-3">
                     <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${c.color} flex items-center justify-center text-2xl`}>
